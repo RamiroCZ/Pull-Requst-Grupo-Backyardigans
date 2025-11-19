@@ -33,6 +33,11 @@ def descargar_foto_ejemplo(url, filename):
 
 MALAS_PALABRAS = ['mala', 'grosera', 'ofensiva', 'idiota', 'estupido', 'pendejo', 'tonto']
 
+# 🔹 NUEVO: función para detectar malas palabras
+def contiene_malas_palabras(texto):
+    texto = texto.lower()
+    return any(palabra in texto for palabra in MALAS_PALABRAS)
+
 with app.app_context():
     db.create_all()
 
@@ -84,47 +89,8 @@ def index():
         salones = salones.filter(Salon.name.ilike(f'%{query}%') | Salon.address.ilike(f'%{query}%'))
     salones = salones.all()
     return render_template('index.html', salones=salones, query=query)
-
-@app.route('/salon/<int:salon_id>', methods=['GET', 'POST'])
-def salon_detail(salon_id):
-    salon = Salon.query.get_or_404(salon_id)
-    review_form = ReviewForm()
-    booking_form = BookingForm()
-
-    if review_form.validate_on_submit():
-        comment = review_form.comment.data.lower()
-        if any(palabra in comment for palabra in MALAS_PALABRAS):
-            flash('El comentario contiene palabras inapropiadas.', 'danger')
-        else:
-            review = Review(
-                user_name=review_form.user_name.data,
-                user_email=review_form.user_email.data,
-                comment=review_form.comment.data,
-                rating=int(review_form.rating.data),
-                salon_id=salon_id
-            )
-            db.session.add(review)
-            db.session.commit()
-            flash('Reseña enviada. Esperando aprobación.', 'success')
-        return redirect(url_for('salon_detail', salon_id=salon_id))
-
-    if booking_form.validate_on_submit():
-        booking = Booking(
-            parent_name=booking_form.parent_name.data,
-            phone=booking_form.phone.data,
-            date=booking_form.date.data.strftime('%Y-%m-%d'),
-            time=booking_form.time.data,
-            guests=booking_form.guests.data,
-            message=booking_form.message.data or '',
-            salon_id=salon_id
-        )
-        db.session.add(booking)
-        db.session.commit()
-        flash(f'¡Reserva enviada a {salon.name}!', 'success')
-        return redirect(url_for('salon_detail', salon_id=salon_id))
-
-    reviews = [r for r in salon.reviews if r.approved]
-    return render_template('salon.html', salon=salon, review_form=review_form, booking_form=booking_form, reviews=reviews)
+reviews = [r for r in salon.reviews if r.approved]
+return render_template('salon.html', salon=salon, review_form=review_form, booking_form=booking_form, reviews=reviews)
 
 @app.route('/agregar-salon', methods=['GET', 'POST'])
 def agregar_salon():
@@ -134,7 +100,14 @@ def agregar_salon():
         if form.photo.data:
             file = form.photo.data
             filename = secure_filename(f"request_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{file.filename}")
-            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+
+            # 🔹 NUEVO: redimensionar imagen si es muy grande
+            img = Image.open(filepath)
+            img.thumbnail((1024, 768), Image.Resampling.LANCZOS)
+            img.save(filepath)
+
         req = SalonRequest(
             name=form.name.data,
             description=form.description.data,
@@ -164,8 +137,13 @@ def admin_login():
     if form.validate_on_submit():
         if form.username.data == app.config['ADMIN_USERNAME'] and form.password.data == app.config['ADMIN_PASSWORD']:
             session['admin'] = True
+            session['login_attempts'] = 0  # 🔹 NUEVO: reset intentos
             return redirect(url_for('admin_panel'))
-        flash('Credenciales incorrectas', 'danger')
+        else:
+            session['login_attempts'] = session.get('login_attempts', 0) + 1
+            flash('Credenciales incorrectas', 'danger')
+            if session['login_attempts'] >= 3:
+                flash('Demasiados intentos fallidos. Considera revisar tus credenciales.', 'warning')
     return render_template('admin_login.html', form=form)
 
 @app.route('/admin')
@@ -181,6 +159,12 @@ def admin_panel():
 def approve(review_id):
     if not session.get('admin'): abort(403)
     r = Review.query.get_or_404(review_id)
+
+    # 🔹 NUEVO: filtro automático antes de aprobar
+    if contiene_malas_palabras(r.comment):
+        flash('La reseña contiene lenguaje inapropiado y no puede aprobarse.', 'danger')
+        return redirect(url_for('admin_panel'))
+
     r.approved = True
     r.salon.update_rating()
     db.session.commit()
@@ -234,7 +218,14 @@ def edit_salon(salon_id):
         if form.photo.data:
             file = form.photo.data
             filename = secure_filename(f"edit_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{file.filename}")
-            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+
+            # 🔹 NUEVO: redimensionar imagen
+            img = Image.open(filepath)
+            img.thumbnail((1024, 768), Image.Resampling.LANCZOS)
+            img.save(filepath)
+
             db.session.add(Photo(filename=filename, salon_id=salon.id))
         db.session.commit()
         flash('Salón actualizado.', 'success')
@@ -248,3 +239,4 @@ def logout():
 
 if __name__ == '__main__':
     app.run(debug=True)
+
