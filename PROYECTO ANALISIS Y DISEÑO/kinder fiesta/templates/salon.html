@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ salon.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Gallery Carousel -->
+        {% if salon.photos %}
+        <div id="salonCarousel" class="carousel slide mb-4" data-bs-ride="carousel">
+            <div class="carousel-inner">
+                {% for photo in salon.photos %}
+                <div class="carousel-item {% if loop.first %}active{% endif %}">
+                    <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" 
+                         class="d-block w-100" alt="Foto {{ loop.index }}" style="height: 400px; object-fit: cover; border-radius: 15px;">
+                </div>
+                {% endfor %}
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#salonCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#salonCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon"></span>
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Info -->
+        <div class="bg-white p-4 rounded shadow-sm mb-4">
+            <h1>{{ salon.name }}</h1>
+            <p class="text-muted">
+                <i class="fas fa-map-marker-alt"></i> {{ salon.address }}
+                <a href="https://maps.google.com/?q={{ salon.lat }},{{ salon.lng }}" target="_blank" class="ms-2 text-primary">
+                    <i class="fas fa-external-link-alt"></i> Ver en mapa
+                </a>
+            </p>
+            <div class="row text-center mb-3">
+                <div class="col">
+                    <h5><i class="fas fa-users"></i> {{ salon.capacity }} niños</h5>
+                </div>
+                <div class="col">
+                    <h5><i class="fas fa-dollar-sign"></i> Bs {{ salon.price_hour }}/hora</h5>
+                </div>
+                <div class="col">
+                    <h5><i class="fas fa-star text-warning"></i> {{ salon.rating|round(1) }}</h5>
+                </div>
+            </div>
+            <p>{{ salon.description }}</p>
+            <div class="d-flex gap-2">
+                {% if salon.phone %}
+                <a href="tel:{{ salon.phone }}" class="btn btn-outline-primary">
+                    <i class="fas fa-phone"></i> Llamar
+                </a>
+                {% endif %}
+                {% if salon.whatsapp %}
+                <a href="https://wa.me/{{ salon.whatsapp }}?text=¡Hola!%20Quiero%20reservar%20{{ salon.name }}" 
+                   class="btn btn-success" target="_blank">
+                    <i class="fab fa-whatsapp"></i> WhatsApp
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Reviews -->
+        <div class="bg-white p-4 rounded shadow-sm">
+            <h3>Reseñas</h3>
+            {% for review in reviews %}
+            <div class="border-bottom pb-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong>{{ review.user_name }}</strong>
+                    <span class="text-warning">
+                        {% for i in range(review.rating) %}<i class="fas fa-star"></i>{% endfor %}
+                    </span>
+                </div>
+                <small class="text-muted">{{ review.created_at.strftime('%d/%m/%Y') }}</small>
+                <p class="mt-2">{{ review.comment }}</p>
+            </div>
+            {% else %}
+            <p class="text-muted">Aún no hay reseñas. ¡Sé el primero!</p>
+            {% endfor %}
+
+            <h5>Deja tu reseña</h5>
+            <form method="POST">
+                {{ review_form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-6">{{ review_form.user_name(class="form-control", placeholder="Tu nombre") }}</div>
+                    <div class="col-md-6">{{ review_form.user_email(class="form-control", placeholder="Tu correo") }}</div>
+                    <div class="col-12">{{ review_form.rating(class="form-select") }}</div>
+                    <div class="col-12">{{ review_form.comment(class="form-control", rows=3, placeholder="Tu experiencia...") }}</div>
+                    <div class="col-12">{{ review_form.submit(class="btn btn-primary") }}</div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Booking Sidebar -->
+    <div class="col-lg-4">
+        <div class="bg-white p-4 rounded shadow-sm sticky-top" style="top: 20px;">
+            <h4 class="text-center mb-4">Reservar este salón</h4>
+            <form method="POST">
+                {{ booking_form.hidden_tag() }}
+                <div class="mb-3">{{ booking_form.parent_name(class="form-control", placeholder="Nombre del padre/madre") }}</div>
+                <div class="mb-3">{{ booking_form.phone(class="form-control", placeholder="Teléfono") }}</div>
+                <div class="mb-3">{{ booking_form.date(class="form-control") }}</div>
+                <div class="mb-3">{{ booking_form.time(class="form-control", placeholder="Hora (ej: 3:00 PM)") }}</div>
+                <div class="mb-3">{{ booking_form.guests(class="form-control", placeholder="Número de niños") }}</div>
+                <div class="mb-3">{{ booking_form.message(class="form-control", rows=2, placeholder="Mensaje (opcional)") }}</div>
+                <button type="submit" class="btn btn-success w-100">
+                    <i class="fas fa-paper-plane"></i> Enviar Reserva
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Proponer Salón{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center">
+                    <h3>Proponer tu salón infantil</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Completa el formulario. El administrador lo revisará y publicará si cumple con los requisitos.</p>
+                    <form method="POST" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Nombre del salón</label>
+                                {{ form.name(class="form-control", placeholder="Ej: Fiesta Mágica") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tu nombre</label>
+                                {{ form.owner_name(class="form-control", placeholder="Juan Pérez") }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Descripción</label>
+                                {{ form.description(class="form-control", rows=3, placeholder="Describe tu salón...") }}
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Dirección completa</label>
+                                {{ form.address(class="form-control", placeholder="Av. Ballivián #123, Calacoto") }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Capacidad (niños)</label>
+                                {{ form.capacity(class="form-control", placeholder="50") }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Teléfono</label>
+                                {{ form.phone(class="form-control", placeholder="77712345") }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">WhatsApp (+591)</label>
+                                {{ form.whatsapp(class="form-control", placeholder="59177712345") }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Precio por hora (Bs)</label>
+                                {{ form.price_hour(class="form-control", placeholder="80") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tu correo</label>
+                                {{ form.owner_email(class="form-control", placeholder="tu@email.com") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tu teléfono</label>
+                                {{ form.owner_phone(class="form-control", placeholder="77712345") }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Foto principal (opcional)</label>
+                                {{ form.photo(class="form-control", accept="image/*") }}
+                            </div>
+                            <div class="col-12 text-center mt-4">
+                                {{ form.submit(class="btn btn-success btn-lg px-5") }}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
